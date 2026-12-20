@@ -68,8 +68,9 @@ The first time each feature runs, macOS asks whether `python3` may use it. Allow
 
 - **Automation** for System Events, Spotify and Reminders
 - **Accessibility** for the lock button and brightness keys on Apple displays
-- **Files and folders** for your vault and repos (iCloud Drive, Documents, Desktop)
 - **Incoming connections**, if the macOS firewall is on
+
+Folders are different: macOS never asks a background service, it just says no. If your vault or repos live in iCloud Drive, Documents or Desktop, `./side check` prints which Python app to add under **Full Disk Access**, then `./side restart`. That gives every script run with that Python the same access; skip it and keep your folders elsewhere (like `~/Sites`) if you'd rather not.
 
 `./side check` shows which data sources work.
 

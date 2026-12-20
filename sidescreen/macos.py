@@ -6,6 +6,7 @@ import os
 import plistlib
 import re
 import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Optional
@@ -421,6 +422,27 @@ def obsidian_new_note(vault_name: str, folder: str) -> bool:
     return run(["open", f"obsidian://new?vault={quote(vault_name)}&file={quote(path)}"])[0] == 0
 
 
+def python_app() -> str:
+    """The app macOS shows in Privacy & Security for this Python."""
+    app = Path(sys.base_prefix) / "Resources" / "Python.app"
+    return str(app if app.exists() else Path(sys.executable).resolve())
+
+
+def blocked_folders(cfg: dict) -> list:
+    """Configured folders that exist but macOS won't let this process read."""
+    blocked = []
+    for raw in [cfg.get("vault", {}).get("path", "")] + list(cfg.get("repos", {}).get("scan", [])):
+        if not raw:
+            continue
+        try:
+            os.listdir(os.path.expanduser(raw))
+        except PermissionError:
+            blocked.append(raw)
+        except OSError:
+            pass  # missing folders are fine
+    return blocked
+
+
 def warm_up(cfg: dict) -> None:
     """Touch each protected thing once so macOS asks for permission while someone is at the Mac."""
     if not IS_MAC:
@@ -429,10 +451,8 @@ def warm_up(cfg: dict) -> None:
     media()
     if cfg.get("reminders", {}).get("enabled"):
         osascript('tell application "Reminders" to count lists', timeout=30)
-    for raw in [cfg.get("vault", {}).get("path", "")] + list(cfg.get("repos", {}).get("scan", [])):
-        if raw:
-            try:
-                os.listdir(os.path.expanduser(raw))
-            except OSError as exc:
-                log.warning("cannot read %s (%s): allow access in System Settings", raw, exc)
+    blocked = blocked_folders(cfg)
+    if blocked:
+        log.warning("macOS blocks reading %s. Give Full Disk Access to %s, then run ./side restart",
+                    ", ".join(blocked), python_app())
     list_shortcuts()

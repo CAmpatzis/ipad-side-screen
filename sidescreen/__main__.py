@@ -1,9 +1,11 @@
-"""python3 -m sidescreen [serve|pair|check|unpair|demo]"""
+"""python3 -m sidescreen [serve|pair|check|restart|unpair]"""
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 import socket
+import subprocess
 import sys
 
 from . import __version__, macos
@@ -52,6 +54,15 @@ def cmd_unpair(args) -> int:
     return 0
 
 
+def cmd_restart(args) -> int:
+    label = f"gui/{os.getuid()}/io.github.ipad-side-screen"
+    if subprocess.call(["launchctl", "kickstart", "-k", label]) != 0:
+        print("Not installed as a service. Run ./install.sh first.")
+        return 1
+    print("Restarted.")
+    return 0
+
+
 def cmd_check(args) -> int:
     """Show what works. Running it from the background service also triggers macOS permission prompts."""
     cfg = load()
@@ -79,6 +90,13 @@ def cmd_check(args) -> int:
         line("weather", False, type(exc).__name__)
     if cfg["reminders"].get("enabled"):
         line("reminders", bool(macos.reminders(cfg["reminders"].get("lists", []))), "")
+    if IS_MAC:
+        blocked = macos.blocked_folders(cfg)
+        line("folders", not blocked, ("blocked: " + ", ".join(blocked)) if blocked else "")
+        if blocked:
+            print(f"\nGive Full Disk Access to:\n  {macos.python_app()}\n"
+                  "System Settings → Privacy & Security → Full Disk Access → +, press ⌘⇧G, paste the path.\n"
+                  "Then run ./side restart")
     return 0
 
 
@@ -93,13 +111,14 @@ def main(argv=None) -> int:
     sub.add_parser("pair", help="print a pairing code")
     sub.add_parser("unpair", help="forget all paired screens")
     sub.add_parser("check", help="test each data source")
+    sub.add_parser("restart", help="restart the background service")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(asctime)s %(message)s")
     if args.cmd in (None, "serve"):
         if args.cmd is None:
             args.demo, args.no_reload = False, False
         return cmd_serve(args)
-    return {"pair": cmd_pair, "unpair": cmd_unpair, "check": cmd_check}[args.cmd](args)
+    return {"pair": cmd_pair, "unpair": cmd_unpair, "check": cmd_check, "restart": cmd_restart}[args.cmd](args)
 
 
 if __name__ == "__main__":
