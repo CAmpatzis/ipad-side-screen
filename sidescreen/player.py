@@ -91,46 +91,52 @@ def spotify_command(command: str, value: int = 0) -> bool:
 
 # --- YouTube in the browser -------------------------------------------------------
 
-# Runs in each YouTube tab. Reads the player through YouTube's own player element.
+# Runs in each YouTube tab. The browser runs it apart from the page's own scripts, so it can't
+# use YouTube's player API; it reads the <video> element and the page instead, and clicks
+# YouTube's own buttons where that keeps the page in step.
 STATE_JS = r"""(() => {
-  const p = document.getElementById('movie_player');
-  if (!p || typeof p.getPlayerState !== 'function') return '';
-  const v = p.getVideoData ? p.getVideoData() : {};
+  const v = document.querySelector('#movie_player video, ytmusic-player video, video');
+  if (!v) return '';
   const music = location.hostname === 'music.youtube.com';
   const txt = (el) => ((el && el.textContent) || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-  const vid = (a) => { try { return new URL(a.href, location.href).searchParams.get('v') || ''; } catch (e) { return ''; } };
-  let next = [];
+  const vid = (href) => { try { return new URL(href, location.href).searchParams.get('v') || ''; } catch (e) { return ''; } };
+  let title = '', by = '', next = [];
   if (music) {
+    title = txt(document.querySelector('ytmusic-player-bar .title'));
+    by = txt(document.querySelector('ytmusic-player-bar .byline')).split(' • ')[0];
     const q = [...document.querySelectorAll('ytmusic-player-queue-item')];
     const cur = q.findIndex((i) => i.hasAttribute('selected'));
     next = q.slice(cur + 1, cur + 9).map((i) => ({ title: txt(i.querySelector('.song-title')), by: txt(i.querySelector('.byline')), id: '' }));
   } else {
+    title = txt(document.querySelector('ytd-watch-metadata h1, #title h1, h1.title'));
+    by = txt(document.querySelector('ytd-watch-metadata ytd-channel-name a, #owner ytd-channel-name a, ytd-video-owner-renderer ytd-channel-name'));
     const pl = [...document.querySelectorAll('ytd-playlist-panel-video-renderer')];
     const cur = pl.findIndex((i) => i.hasAttribute('selected'));
-    if (cur >= 0) next = pl.slice(cur + 1, cur + 9).map((i) => { const a = i.querySelector('a[href*="watch?v="]'); return { title: txt(i.querySelector('#video-title')), by: txt(i.querySelector('#byline')), id: a ? vid(a) : '' }; });
+    if (cur >= 0) next = pl.slice(cur + 1, cur + 9).map((i) => { const a = i.querySelector('a[href*="watch?v="]'); return { title: txt(i.querySelector('#video-title')), by: txt(i.querySelector('#byline')), id: a ? vid(a.href) : '' }; });
     if (!next.length) next = [...document.querySelectorAll('#related ytd-compact-video-renderer, #related yt-lockup-view-model, ytd-watch-next-secondary-results-renderer yt-lockup-view-model')].slice(0, 8).map((i) => {
       const a = i.querySelector('a[href*="watch?v="]');
       const h = i.querySelector('#video-title, h3');
-      return { title: txt(h) || (h && h.getAttribute('title')) || (a && a.title) || '', by: txt(i.querySelector('ytd-channel-name #text, ytd-channel-name, .yt-content-metadata-view-model__metadata-text, [class*="metadata-text"]')), id: a ? vid(a) : '' };
+      return { title: txt(h) || (h && h.getAttribute('title')) || (a && a.title) || '', by: txt(i.querySelector('ytd-channel-name #text, ytd-channel-name, .yt-content-metadata-view-model__metadata-text, [class*="metadata-text"]')), id: a ? vid(a.href) : '' };
     });
   }
-  return JSON.stringify({ state: p.getPlayerState(), title: v.title || '', by: v.author || '', id: v.video_id || '', t: p.getCurrentTime(), d: p.getDuration(), vol: p.getVolume(), muted: p.isMuted(), music: music, ad: p.classList.contains('ad-showing'), next: next.filter((n) => n.title) });
+  const d = isFinite(v.duration) ? v.duration : 0;
+  return JSON.stringify({ state: v.paused || v.ended ? 'paused' : 'playing', title: title, by: by, id: vid(location.href), t: v.currentTime, d: d,
+    vol: Math.round(v.volume * 100), muted: v.muted, music: music, ad: !!document.querySelector('.ad-showing'), next: next.filter((n) => n.title) });
 })()"""
 
-_P = "const p = document.getElementById('movie_player'); if (!p || !p.getPlayerState) return 'no';"
+_V = "const v = document.querySelector('#movie_player video, ytmusic-player video, video'); if (!v) return 'no';"
+_BTN = ("const btn = (sel) => { const b = document.querySelector(sel); if (b && b.offsetParent) { b.click(); return true; } return false; };")
 COMMAND_JS = {
-    "playpause": _P + " p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); return 'ok';",
-    "play": _P + " p.playVideo(); return 'ok';",
-    "pause": _P + " p.pauseVideo(); return 'ok';",
-    "next": _P + " const b = document.querySelector('.ytp-next-button, ytmusic-player-bar .next-button');"
-                 " if (b && b.offsetParent) b.click(); else p.nextVideo(); return 'ok';",
-    "previous": _P + " if (p.getCurrentTime() > 5) { p.seekTo(0, true); return 'ok'; }"
-                     " const b = document.querySelector('.ytp-prev-button, ytmusic-player-bar .previous-button');"
-                     " if (b && b.offsetParent) b.click(); else p.previousVideo(); return 'ok';",
-    "seek": _P + " p.seekTo(Math.max(0, p.getCurrentTime() + {n}), true); return 'ok';",
-    "seekto": _P + " p.seekTo({n}, true); return 'ok';",
-    "volume": _P + " p.unMute(); p.setVolume({n}); return 'ok';",
-    "pick": _P + " const n = {n}; const music = location.hostname === 'music.youtube.com';"
+    "playpause": _V + _BTN + " if (!btn('.ytp-play-button, ytmusic-player-bar #play-pause-button')) { v.paused ? v.play() : v.pause(); } return 'ok';",
+    "play": _V + " if (v.paused) v.play(); return 'ok';",
+    "pause": _V + " if (!v.paused) v.pause(); return 'ok';",
+    "next": _V + _BTN + " return btn('.ytp-next-button, ytmusic-player-bar .next-button') ? 'ok' : 'no';",
+    "previous": _V + _BTN + " if (v.currentTime > 5) { v.currentTime = 0; return 'ok'; }"
+                            " return btn('.ytp-prev-button, ytmusic-player-bar .previous-button') ? 'ok' : (v.currentTime = 0, 'ok');",
+    "seek": _V + " v.currentTime = Math.max(0, v.currentTime + {n}); return 'ok';",
+    "seekto": _V + " v.currentTime = {n}; return 'ok';",
+    "volume": _V + " v.muted = false; v.volume = {n} / 100; return 'ok';",
+    "pick": _V + " const n = {n}; const music = location.hostname === 'music.youtube.com';"
                  " let list = [...document.querySelectorAll(music ? 'ytmusic-player-queue-item' : 'ytd-playlist-panel-video-renderer')];"
                  " let cur = list.findIndex((i) => i.hasAttribute('selected'));"
                  " if (!music && cur < 0) { list = [...document.querySelectorAll('#related ytd-compact-video-renderer, #related yt-lockup-view-model, ytd-watch-next-secondary-results-renderer yt-lockup-view-model')]; cur = -1; }"
@@ -219,7 +225,6 @@ def from_tab(tab: dict) -> dict:
                     js=tab["js"], next=[])
     vid = str(p.get("id", ""))
     vid = vid if VIDEO_ID.match(vid) else ""
-    states = {1: "playing", 3: "playing", 2: "paused", 0: "paused", 5: "paused", -1: "paused"}
     next_items = []
     for item in (p.get("next") or [])[:8]:
         if not isinstance(item, dict) or not item.get("title"):
@@ -229,7 +234,7 @@ def from_tab(tab: dict) -> dict:
                            "id": nid if VIDEO_ID.match(nid) else ""})
     return dict(
         base,
-        state=states.get(p.get("state"), "paused"),
+        state="playing" if p.get("state") == "playing" else "paused",
         title=str(p.get("title") or _clean_title(tab["tab_title"]))[:120],
         artist=str(p.get("by", ""))[:120],
         id=vid,

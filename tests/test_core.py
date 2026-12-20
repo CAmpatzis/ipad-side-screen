@@ -156,7 +156,7 @@ class ActionsTest(unittest.TestCase):
 
 class PlayerTest(unittest.TestCase):
     def test_youtube_tab(self):
-        good = json.dumps({"state": 1, "title": "Song", "by": "Band", "id": "abcdefghijk", "t": 61.4, "d": 200, "vol": 40,
+        good = json.dumps({"state": "playing", "title": "Song", "by": "Band", "id": "abcdefghijk", "t": 61.4, "d": 200, "vol": 40,
                            "next": [{"title": "Next one", "by": "X", "id": "bad id"}, {"title": ""}]})
         out = "\x1e".join([
             "\x1f".join(["11", "22", "https://www.youtube.com/watch?v=abcdefghijk", "(3) Song - YouTube", good]),
