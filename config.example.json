@@ -1,0 +1,47 @@
+{
+  "name": "Mac",
+  "port": 8787,
+  "weather": { "latitude": null, "longitude": null, "unit": "celsius" },
+  "vault": { "path": "", "name": "", "projects_folder": "01 Projects", "inbox_folder": "00 Inbox" },
+  "extra_projects": [
+    { "name": "Example", "subtitle": "A project that lives outside the vault", "color": "#5fa8f0", "open": ["First step"] }
+  ],
+  "repos": { "paths": [], "scan": ["~/Developer"] },
+  "calendars": [],
+  "reminders": { "enabled": false, "lists": [] },
+  "browser": "Safari",
+  "dock": ["Safari", "Notes", "Music", "Messages"],
+  "links": [
+    { "id": "youtube", "name": "YouTube", "url": "https://www.youtube.com" }
+  ],
+  "brightness": { "method": "auto" },
+  "power": { "restart": true, "shutdown": true },
+  "home": {
+    "scenes": [
+      { "name": "Good Morning", "icon": "sun" },
+      { "name": "Good Night", "icon": "moon" }
+    ],
+    "rooms": [
+      { "name": "Living Room", "devices": [{ "name": "Lamp", "icon": "lamp", "shortcut": "Side Living Room Lamp" }] }
+    ]
+  },
+  "deck": {
+    "pages": [
+      {
+        "name": "Work",
+        "icon": "briefcase",
+        "keys": [
+          { "label": "Safari", "icon": "globe", "action": { "type": "app", "name": "Safari" } },
+          { "label": "YouTube", "icon": "video", "action": { "type": "link", "id": "youtube" } },
+          { "label": "", "icon": "prev", "action": { "type": "media", "command": "previous" } },
+          { "label": "Music", "icon": "play", "accent": "green", "action": { "type": "media", "command": "playpause" } },
+          { "label": "", "icon": "next", "action": { "type": "media", "command": "next" } },
+          { "label": "Mic", "icon": "mic-off", "action": { "type": "mic" } },
+          { "label": "Screenshot", "icon": "screenshot", "action": { "type": "screenshot" } },
+          { "label": "Good Night", "icon": "moon", "action": { "type": "scene", "id": "scene-good-night" } },
+          { "label": "Lock", "icon": "lock", "action": { "type": "power", "command": "lock" } }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Side Screen">
+<meta name="theme-color" content="#151832">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-180.png">
+<link rel="stylesheet" href="/app.css">
+<title>Side Screen</title>
+</head>
+<body>
+<div class="wall" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+<div id="app">
+  <header class="top">
+    <div class="clock"><span id="time">--:--</span><span id="date"></span></div>
+    <nav class="g tabs" id="tabs" aria-label="Views"></nav>
+    <div class="g status" id="status"></div>
+  </header>
+  <main id="view"></main>
+</div>
+<form id="pair" class="pair" hidden>
+  <div class="g card">
+    <h1>Pair this screen</h1>
+    <p>Type the code your Mac showed. For a new one, run <code>./side pair</code> in the app folder.</p>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="Pairing code" placeholder="000000">
+    <button type="submit" class="btn-primary">Pair</button>
+    <p id="pair-error" class="error" role="alert"></p>
+  </div>
+</form>
+<script src="/icons.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

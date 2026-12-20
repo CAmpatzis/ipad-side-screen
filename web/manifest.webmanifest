@@ -1,0 +1,14 @@
+{
+  "name": "Side Screen",
+  "short_name": "Side Screen",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#151832",
+  "theme_color": "#151832",
+  "icons": [
+    { "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

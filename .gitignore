@@ -1,0 +1,6 @@
+# Your settings and runtime data stay on your Mac
+config.json
+data/
+__pycache__/
+*.pyc
+.DS_Store
