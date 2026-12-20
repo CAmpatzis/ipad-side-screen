@@ -78,8 +78,11 @@ class AuthTest(unittest.TestCase):
     def test_pair_once_and_lockout(self):
         with tempfile.TemporaryDirectory() as tmp:
             auth = Auth(Path(tmp))
+            self.assertFalse(auth.code_pending())
             code = auth.new_code()
+            self.assertTrue(auth.code_pending())
             token = auth.pair(code)
+            self.assertFalse(auth.code_pending())
             self.assertTrue(auth.check(token))
             self.assertIsNone(auth.pair(code))  # single use
             self.assertFalse(auth.check("nope"))

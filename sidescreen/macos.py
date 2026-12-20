@@ -451,8 +451,5 @@ def warm_up(cfg: dict) -> None:
     media()
     if cfg.get("reminders", {}).get("enabled"):
         osascript('tell application "Reminders" to count lists', timeout=30)
-    blocked = blocked_folders(cfg)
-    if blocked:
-        log.warning("macOS blocks reading %s. Give Full Disk Access to %s, then run ./side restart",
-                    ", ".join(blocked), python_app())
+    blocked_folders(cfg)  # the server logs what stays blocked
     list_shortcuts()

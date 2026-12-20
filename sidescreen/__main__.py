@@ -34,8 +34,14 @@ def cmd_serve(args) -> int:
         state = DemoState(cfg, DATA_DIR)
     else:
         state = State(cfg, DATA_DIR)
-    if not auth.devices() or args.demo:
-        logging.getLogger("sidescreen").info("pairing code: %s (valid 10 minutes)", auth.new_code())
+    logger = logging.getLogger("sidescreen")
+    if args.demo or (not auth.devices() and not auth.code_pending()):
+        logger.info("pairing code: %s (valid 10 minutes)", auth.new_code())
+    if IS_MAC and not args.demo:
+        blocked = macos.blocked_folders(cfg)
+        if blocked:
+            logger.warning("macOS blocks reading %s. Give Full Disk Access to %s, then run ./side restart",
+                           ", ".join(blocked), macos.python_app())
     SideScreen(cfg, state, auth).serve(reload=not args.no_reload)
     return 0
 

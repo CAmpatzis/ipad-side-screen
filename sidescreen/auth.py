@@ -58,6 +58,9 @@ class Auth:
         self._write(self.pair_file, {"hash": _hash(code), "expires": time.time() + PAIR_TTL})
         return code
 
+    def code_pending(self) -> bool:
+        return self._read(self.pair_file, {}).get("expires", 0) > time.time()
+
     def locked_out(self) -> bool:
         now = time.time()
         self._failures = [t for t in self._failures if now - t < FAILURE_WINDOW]
