@@ -15,6 +15,8 @@
     'github desktop': ['branch', 'oklch(0.3 0.02 265)'], finder: ['folder', 'oklch(0.62 0.14 240)'],
     terminal: ['terminal', 'oklch(0.22 0.02 260)'], notes: ['note', 'oklch(0.8 0.14 90)'],
     calendar: ['calendar', 'oklch(0.62 0.2 25)'], 'davinci resolve': ['film', 'oklch(0.32 0.03 260)'],
+    whatsapp: ['chat', 'oklch(0.68 0.17 150)'], 'visual studio code': ['terminal', 'oklch(0.58 0.15 245)'],
+    'adobe photoshop 2026': ['brush', 'oklch(0.35 0.08 250)'], steam: ['grid', 'oklch(0.28 0.04 255)'],
   };
 
   let S = null;
@@ -331,7 +333,8 @@
   R.now = () => {
     const projects = (S.projects || []).slice(0, 6);
     const feed = (S.feeds || [])[0];
-    const devices = [].concat(...S.home.rooms.map((r) => r.devices)).slice(0, 4);
+    const all = [].concat(...S.home.rooms.map((r) => r.devices));
+    const devices = all.filter((d) => d.favorite).concat(all.filter((d) => !d.favorite)).slice(0, 4);
     return [
       h('section.g.col', { css: { gap: '8px' } },
         h('div.head', null, h('span.h', { text: 'Projects' }), S.vault ? h('span.f', { text: S.vault.notes + ' notes' }) : null),

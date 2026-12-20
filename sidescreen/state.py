@@ -151,7 +151,7 @@ class State:
                 names = self.device_names(d)
                 ready = getattr(self, "demo", False) or names["toggle"] in available or (names["on"] in available and names["off"] in available)
                 devices.append({"id": d["id"], "name": d.get("name", ""), "icon": d.get("icon", "bulb"), "on": on, "level": level,
-                                "ready": ready, "needs": None if ready else names["on"]})
+                                "ready": ready, "needs": None if ready else names["on"], "favorite": bool(d.get("favorite"))})
             rooms.append({"name": room.get("name", ""), "devices": devices})
         active = self.scene_active["id"] if now - self.scene_active["at"] < 3600 else None
         scenes = [{"id": s["id"], "name": s.get("name", ""), "icon": s.get("icon", "sparkle"), "active": s["id"] == active,

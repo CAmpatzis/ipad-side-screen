@@ -64,6 +64,8 @@ def run_action(state: State, action: dict, payload: dict = None) -> bool:
     if kind == "scene":
         scene = state.scene(action.get("id", ""))
         return bool(scene) and activate_scene(state, scene)
+    if kind == "device":
+        return handle(state, {"type": "device", "id": action.get("id", "")})
     raise ActionError("unknown action")
 
 
@@ -139,6 +141,8 @@ def handle(state: State, payload: dict) -> bool:
         if not device:
             raise ActionError("unknown device")
         want = payload.get("on")
+        if not isinstance(want, bool):
+            want = not state.assumed.get(device["id"], False)
         names = state.device_names(device)
         available = state.shortcut_set()
         if isinstance(want, bool) and names["on"] in available and names["off"] in available:
