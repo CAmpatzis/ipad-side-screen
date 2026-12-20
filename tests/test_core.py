@@ -9,7 +9,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from unittest import mock
 
-from sidescreen import actions, calendar_ics, feeds, macos, vault
+from sidescreen import actions, calendar_ics, feeds, gitrepos, macos, player, vault, weather
 from sidescreen.auth import Auth, host_allowed
 from sidescreen.config import load
 from sidescreen.state import State
@@ -152,6 +152,70 @@ class ActionsTest(unittest.TestCase):
                 run.assert_called_with("Side Lamp Off", timeout=20)
             with self.assertRaises(actions.ActionError):
                 actions.handle(state, {"type": "scene", "id": "scene-night"})  # shortcut not made yet
+
+
+class PlayerTest(unittest.TestCase):
+    def test_youtube_tab(self):
+        good = json.dumps({"state": 1, "title": "Song", "by": "Band", "id": "abcdefghijk", "t": 61.4, "d": 200, "vol": 40,
+                           "next": [{"title": "Next one", "by": "X", "id": "bad id"}, {"title": ""}]})
+        out = "\x1e".join([
+            "\x1f".join(["11", "22", "https://www.youtube.com/watch?v=abcdefghijk", "(3) Song - YouTube", good]),
+            "\x1f".join(["11", "23", "https://music.youtube.com/watch?v=x", "Other - YouTube Music", "!"]),
+        ])
+        tabs = [player.from_tab(t) for t in player.parse_tabs(out)]
+        self.assertEqual(tabs[0]["state"], "playing")
+        self.assertEqual(tabs[0]["position"], 61)
+        self.assertEqual(tabs[0]["artwork"], "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg")
+        self.assertEqual(tabs[0]["next"], [{"title": "Next one", "by": "X", "id": ""}])  # bad ids dropped
+        self.assertEqual(tabs[1]["title"], "Other")
+        self.assertFalse(tabs[1]["controls"])  # JavaScript from Apple Events is off
+
+    def test_pick(self):
+        sp = {"source": "spotify", "state": "paused"}
+        yt = {"source": "youtube", "state": "playing"}
+        self.assertIs(player.pick(sp, yt, "spotify"), yt)
+        self.assertIs(player.pick(sp, dict(yt, state="paused"), "spotify"), sp)
+        self.assertIsNone(player.pick(None, None, None))
+
+    def test_media_action_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = make_state(tmp)
+            with self.assertRaises(actions.ActionError):
+                actions.handle(state, {"type": "media", "command": "eval"})
+            with self.assertRaises(actions.ActionError):
+                actions.handle(state, {"type": "media", "command": "volume", "value": "max"})
+            with mock.patch.object(player, "spotify_command", return_value=True) as cmd:
+                self.assertTrue(actions.handle(state, {"type": "media", "command": "volume", "value": 400, "source": "spotify"}))
+                cmd.assert_called_with("volume", 100)
+
+
+class WeatherTest(unittest.TestCase):
+    def test_parse(self):
+        data = {
+            "current": {"time": "2026-12-20T10:00", "temperature_2m": 4.4, "apparent_temperature": 1.2, "weather_code": 3, "is_day": 1},
+            "hourly": {"time": [f"2026-12-20T{h:02d}:00" for h in range(24)], "temperature_2m": [4] * 24,
+                       "weather_code": [61] * 24, "is_day": [1] * 24, "precipitation_probability": [70] * 24},
+            "daily": {"time": ["2026-12-20", "2026-12-21"], "weather_code": [3, 0], "temperature_2m_max": [6.2, 8],
+                      "temperature_2m_min": [0.6, 2], "precipitation_probability_max": [40, 0],
+                      "sunrise": ["2026-12-20T08:31", "x"], "sunset": ["2026-12-20T16:29", "x"]},
+        }
+        w = weather.parse(data)
+        self.assertEqual((w["temp"], w["feels"], w["label"], w["high"], w["sunrise"]), (4, 1, "Cloudy", 6, "08:31"))
+        self.assertEqual(w["hours"][0], {"hour": "11", "temp": 4, "icon": "rain", "rain": 70})
+        self.assertEqual(w["days"][1]["day"], "Mon")
+
+
+class GithubTest(unittest.TestCase):
+    def test_merge(self):
+        remote = gitrepos.parse_github([
+            {"name": "side", "pushed_at": "2026-12-20T08:00:00Z", "stargazers_count": 3, "language": "Python"},
+            {"name": "other", "pushed_at": "2026-12-01T08:00:00Z"},
+            {"name": "secret", "private": True, "pushed_at": "2026-12-20T08:00:00Z"},
+        ])
+        merged = gitrepos.merge([{"name": "Side", "branch": "main", "last_commit": 1, "subject": "x", "changes": 2}], remote)
+        self.assertEqual([r["name"] for r in merged], ["other", "Side"])
+        self.assertEqual(merged[1]["stars"], 3)
+        self.assertEqual(gitrepos.github("bad/user"), [])
 
 
 class ServerTest(unittest.TestCase):

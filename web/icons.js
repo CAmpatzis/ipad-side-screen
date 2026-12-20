@@ -66,5 +66,15 @@ window.ICONS = {
   play: { fill: '<path d="M7 5v14l11-7z"/>' },
   pause: { fill: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>' },
   prev: { fill: '<path d="M19 5L9 12l10 7zM5 5h2.5v14H5z"/>' },
-  next: { fill: '<path d="M5 5l10 7-10 7zM16.5 5H19v14h-2.5z"/>' }
+  next: { fill: '<path d="M5 5l10 7-10 7zM16.5 5H19v14h-2.5z"/>' },
+  back10: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M9.3 10v5"/><ellipse cx="13.6" cy="12.5" rx="1.9" ry="2.5"/>',
+  fwd10: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/><path d="M9.3 10v5"/><ellipse cx="13.6" cy="12.5" rx="1.9" ry="2.5"/>',
+  shuffle: '<path d="M3 7h3c4 0 6 10 10 10h4M3 17h3c1.6 0 2.8-1.6 3.9-3.6M14 9.6C15 8 16 7 17.6 7H21"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  repeat: '<path d="M4 11V9a2 2 0 0 1 2-2h13M20 13v2a2 2 0 0 1-2 2H5"/><path d="M16 4l3 3-3 3M8 20l-3-3 3-3"/>',
+  handoff: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 12h5M13 9.5l2.5 2.5-2.5 2.5"/>',
+  queue: '<path d="M4 6h12M4 11h12M4 16h7"/><path d="M16 14v6l5-3z"/>',
+  star: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4 7.2 18.9l.9-5.4-3.9-3.8 5.4-.8z"/>',
+  issue: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/>',
+  sunrise: '<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v4M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
+  drop: '<path d="M12 4c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 11 9 8 12 4z"/>'
 };

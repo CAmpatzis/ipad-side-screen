@@ -1,6 +1,7 @@
 """HTTP server: the web app, a JSON snapshot and an action endpoint."""
 from __future__ import annotations
 
+import hashlib
 import json
 import mimetypes
 import os
@@ -18,12 +19,26 @@ from .config import DATA_DIR, ROOT, WEB_DIR
 from .util import log
 
 COOKIE = "sidescreen"
+_build = {"at": 0.0, "id": ""}
+
+
+def web_build() -> str:
+    """Changes whenever a file in web/ changes, so open screens know to reload."""
+    if time.time() - _build["at"] > 3:
+        parts = []
+        for path in sorted(WEB_DIR.glob("*")):
+            if path.is_file():
+                st = path.stat()
+                parts.append(f"{path.name}:{st.st_mtime_ns}:{st.st_size}")
+        _build.update(at=time.time(), id=hashlib.sha1("|".join(parts).encode()).hexdigest()[:10])
+    return _build["id"]
+
 MAX_BODY = 8 * 1024
 STATIC_TYPES = {".html", ".css", ".js", ".json", ".webmanifest", ".png", ".svg", ".ico"}
 
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
-    "img-src 'self' data: https://i.scdn.co; connect-src 'self'; "
+    "img-src 'self' data: https://i.scdn.co https://i.ytimg.com; connect-src 'self'; "
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
 
@@ -99,11 +114,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = urlparse(self.path).path
         if path == "/api/me":
-            return self._json(200, {"paired": self._authed()})
+            return self._json(200, {"paired": self._authed(), "build": web_build()})
         if path == "/api/state":
             if not self._authed():
                 return self._json(401, {"error": "not paired"})
-            return self._json(200, self.app.state.snapshot())
+            snap = self.app.state.snapshot()
+            snap["build"] = web_build()
+            return self._json(200, snap)
         if path.startswith("/icon/"):
             if not self._authed():
                 return self._json(401, {"error": "not paired"})

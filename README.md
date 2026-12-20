@@ -8,13 +8,14 @@ The Mac runs a small Python server with no dependencies. The iPad opens it in Sa
 
 ## Views
 
-- **Now**: projects from your Obsidian vault, what's next, music, quick Mac controls, HomeKit, batteries and an app dock.
-- **Make**: each project's open tasks, your git repos and any feeds you add.
-- **Home**: HomeKit scenes and devices, weather and what's coming up.
-- **Deck**: 18 keys per page for apps, links, shortcuts, media and power.
-- **Mac**: volume, brightness, sound output, Spotify, lock, sleep, restart, and the apps that are open.
+- **Now**: projects, what's next, music, quick Mac controls, HomeKit, batteries and an app dock.
+- **Play**: what's playing in Spotify or on YouTube, with seek, volume, what's up next and recently played. **Continue here** moves a YouTube video from the Mac to the iPad at the same second.
+- **Make**: each project's open tasks, git repos with their latest commits (local and public GitHub), feeds and what's coming up.
+- **Home**: HomeKit scenes and devices, weather by the hour and the week.
+- **Deck**: up to 18 keys per page for apps, links, shortcuts, media and power. Short pages get bigger keys.
+- **Mac**: volume, brightness, sound output, media, lock, sleep, restart, and the apps that are open.
 
-![Make, Home, Deck and Mac views](docs/views.png)
+![Play, Make, Home and Deck views](docs/views.png)
 
 Lit icons mean on. Green, amber and red dots mean fine, waiting and needs you. Tap the clock to pause the moving wallpaper.
 
@@ -50,10 +51,11 @@ Everything lives in `config.json`. The server restarts by itself when you save i
 | `vault` | Obsidian vault path and name. Each folder in `projects_folder` becomes a project. |
 | `extra_projects` | Projects that aren't in the vault. |
 | `repos` | Git repos to show: list them in `paths` or let `scan` find them. |
+| `github` | `user`: adds that account's public repos (no token needed). |
 | `calendars` | `.ics` addresses, e.g. your calendar's private iCal link. |
 | `reminders` | Apple Reminders lists (`enabled`, and `lists` to limit which). |
 | `weather` | Latitude and longitude. Weather comes from [Open-Meteo](https://open-meteo.com). |
-| `dock`, `links`, `browser` | Apps for the dock, and links the deck can open. |
+| `dock`, `links`, `browser` | Apps for the dock, links the deck can open, and the browser to look in for YouTube. |
 | `home` | HomeKit scenes and devices. See [docs/homekit.md](docs/homekit.md). |
 | `deck` | Pages of keys. Each key has a label, an icon and an action. |
 | `power` | Turn restart and shut down on or off. |
@@ -66,7 +68,8 @@ Anything the Mac can't see by itself (a to-do app, an AI agent's jobs, another c
 
 The first time each feature runs, macOS asks whether `python3` may use it. Allow what you want to use:
 
-- **Automation** for System Events, Spotify and Reminders
+- **Automation** for System Events, Spotify, Reminders and your browser
+- **YouTube controls**: in Brave or Chrome, turn on **View → Developer → Allow JavaScript from Apple Events**. Without it the screen shows the video's title but can't control it. With it on, any app you've given Automation access to that browser can run scripts in its tabs, so only allow apps you trust.
 - **Accessibility** for the lock button and brightness keys on Apple displays
 - **Incoming connections**, if the macOS firewall is on
 

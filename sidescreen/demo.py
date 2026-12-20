@@ -58,9 +58,17 @@ class DemoState(State):
         snap = super().snapshot()
         snap.update({
             "name": "Mac mini",
-            "weather": {"temp": 4, "icon": "cloud", "high": 6, "low": 1, "hours": [
-                {"hour": "12", "temp": 5, "icon": "cloud"}, {"hour": "15", "temp": 6, "icon": "cloud-sun"},
-                {"hour": "18", "temp": 3, "icon": "rain"}, {"hour": "21", "temp": 2, "icon": "moon"}]},
+            "weather": {"temp": 4, "feels": 1, "icon": "cloud", "label": "Cloudy", "high": 6, "low": 1, "rain": 40,
+                        "sunrise": "08:31", "sunset": "16:29", "hours": [
+                {"hour": "11", "temp": 4, "icon": "cloud", "rain": 10}, {"hour": "13", "temp": 5, "icon": "cloud-sun", "rain": 10},
+                {"hour": "15", "temp": 6, "icon": "cloud-sun", "rain": 20}, {"hour": "17", "temp": 4, "icon": "rain", "rain": 60},
+                {"hour": "19", "temp": 3, "icon": "rain", "rain": 50}, {"hour": "21", "temp": 2, "icon": "moon", "rain": 10}],
+                        "days": [{"day": "Today", "icon": "cloud", "high": 6, "low": 1, "rain": 40},
+                                 {"day": "Mon", "icon": "rain", "high": 7, "low": 3, "rain": 80},
+                                 {"day": "Tue", "icon": "cloud-sun", "high": 8, "low": 2, "rain": 20},
+                                 {"day": "Wed", "icon": "sun", "high": 9, "low": 1, "rain": 0},
+                                 {"day": "Thu", "icon": "snow", "high": 2, "low": -3, "rain": 60},
+                                 {"day": "Fri", "icon": "cloud", "high": 4, "low": 0, "rain": 30}]},
             "projects": [
                 {"id": "garden", "name": "Garden studio", "color": "#9b6af0", "status": "active", "progress": 40, "subtitle": "Build season",
                  "open": ["Order timber", "Pick roof felt", "Book electrician", "Sketch shelves"], "open_count": 6, "notes": 18},
@@ -77,7 +85,8 @@ class DemoState(State):
             ],
             "vault": {"notes": 214, "inbox": 3},
             "repos": [
-                {"name": "garden-planner", "branch": "main", "last_commit": int(time.time() - 3600 * 5), "subject": "Add watering log", "changes": 2},
+                {"name": "garden-planner", "branch": "main", "last_commit": int(time.time() - 3600 * 5), "subject": "Add watering log", "changes": 2,
+                 "github": True, "stars": 4, "issues": 1, "language": "Python"},
                 {"name": "dotfiles", "branch": "main", "last_commit": int(time.time() - 86400 * 3), "subject": "Tidy zsh", "changes": 0},
                 {"name": "thesis-models", "branch": "dev", "last_commit": int(time.time() - 86400 * 12), "subject": "Tune solver", "changes": 0},
                 {"name": "site", "branch": "main", "last_commit": int(time.time() - 86400 * 30), "subject": "New fonts", "changes": 0},
@@ -86,8 +95,18 @@ class DemoState(State):
                 {"title": "Dentist", "start": _iso(0, 15), "end": _iso(0, 16), "all_day": False},
                 {"title": "Board game night", "start": _iso(1, 19), "end": _iso(1, 23), "all_day": False},
             ],
-            "media": {"app": "Spotify", "state": "playing" if self.playing else "paused", "title": "Night Drive", "artist": "Sample Artist",
-                      "album": "Demo", "artwork": "", "position": 84, "duration": 221},
+            "media": {"source": "youtube", "app": "YouTube", "state": "playing" if self.playing else "paused",
+                      "title": "Night Drive (live session)", "artist": "Sample Artist", "artwork": "", "id": "",
+                      "position": 84, "duration": 221, "volume": 70, "controls": True, "js": True, "next": [
+                          {"title": "Coastline", "by": "Sample Artist", "id": ""},
+                          {"title": "Slow Morning", "by": "Another Band", "id": ""},
+                          {"title": "Paper Planes (acoustic)", "by": "The Examples", "id": ""},
+                          {"title": "City Lights", "by": "Demo Trio", "id": ""},
+                          {"title": "Afterglow", "by": "Placeholder", "id": ""}]},
+            "players": {"spotify": True, "youtube": True},
+            "history": [{"title": "Low Tide", "artist": "Sample Artist", "source": "spotify", "app": "Spotify", "artwork": "", "id": "", "at": int(time.time() - 600)},
+                        {"title": "Northern Roads", "artist": "The Examples", "source": "spotify", "app": "Spotify", "artwork": "", "id": "", "at": int(time.time() - 900)},
+                        {"title": "Desk Session 04", "artist": "Demo Trio", "source": "youtube", "app": "YouTube", "artwork": "", "id": "", "at": int(time.time() - 2400)}],
             "system": {"cpu": 12, "mem_used": 9.8e9, "mem_total": 16e9, "disk_free": 212e9, "disk_total": 494e9, "uptime": 3 * 86400,
                        "volume": self.vol, "muted": self.muted, "mic": self.mic, "brightness": self.bright},
             "outputs": {"devices": ["Mac mini Speakers", "AirPods Pro", "Living Room"], "current": "Mac mini Speakers"},

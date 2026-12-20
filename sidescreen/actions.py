@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import time
 
-from . import macos
+from . import macos, player
 from .state import State
 
 POWER = {"lock", "sleep", "display_off", "restart", "shutdown"}
-MEDIA = {"playpause", "next", "previous"}
+MEDIA = player.COMMANDS
 
 
 class ActionError(Exception):
@@ -46,8 +46,7 @@ def run_action(state: State, action: dict, payload: dict = None) -> bool:
     if kind == "shortcut":
         return macos.run_shortcut(action.get("name", ""))[0] == 0
     if kind == "media" and action.get("command") in MEDIA:
-        state.sources["media"].invalidate()
-        return macos.media_command(action["command"])
+        return media(state, action["command"], action.get("value", 0), action.get("source"))
     if kind == "power":
         return power(state, action.get("command", ""))
     if kind == "mute":
@@ -67,6 +66,22 @@ def run_action(state: State, action: dict, payload: dict = None) -> bool:
     if kind == "device":
         return handle(state, {"type": "device", "id": action.get("id", "")})
     raise ActionError("unknown action")
+
+
+def media(state: State, command: str, value: int = 0, source=None) -> bool:
+    """Send a play/pause/seek/volume command to Spotify or the YouTube tab, whichever is showing."""
+    playing = state.media()
+    if source is None:
+        source = (playing["shown"] or {}).get("source", "spotify")
+    if source == "youtube":
+        ok = player.youtube_command(state.cfg.get("browser", ""), playing["youtube"], command, int(value))
+        if not ok and playing["youtube"] and not playing["youtube"].get("controls"):
+            raise ActionError("Turn on Allow JavaScript from Apple Events in your browser")
+        state.sources["youtube"].invalidate()
+        return ok
+    ok = player.spotify_command(command, int(value))
+    state.sources["spotify"].invalidate()
+    return ok
 
 
 def power(state: State, command: str) -> bool:
@@ -105,9 +120,19 @@ def handle(state: State, payload: dict) -> bool:
     if kind in ("mute", "mic", "screenshot", "note"):
         return run_action(state, {"type": kind})
     if kind == "media":
-        if payload.get("command") not in MEDIA:
+        command = payload.get("command")
+        if command not in MEDIA:
             raise ActionError("unknown media command")
-        return run_action(state, {"type": "media", "command": payload["command"]})
+        value = payload.get("value", 0)
+        if command in player.LIMITS:
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise ActionError("value must be a number")
+            low, high = player.LIMITS[command]
+            value = int(max(low, min(high, value)))
+        source = payload.get("source")
+        if source not in (None, "spotify", "youtube"):
+            raise ActionError("unknown player")
+        return media(state, command, value, source)
     if kind == "power":
         return power(state, _str(payload, "command", 20))
     if kind == "output":

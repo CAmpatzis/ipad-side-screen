@@ -6,7 +6,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import calendar_ics, feeds, gitrepos, macos, vault, weather
+from collections import deque
+
+from . import calendar_ics, feeds, gitrepos, macos, player, vault, weather
 from .util import Source
 
 
@@ -45,11 +47,15 @@ class State:
         self.home_override: dict = {}
         self.assumed: dict = {}
         self.scene_active = {"id": None, "at": 0.0}
+        self.last_source = None
+        self.history: deque = deque(maxlen=12)
         c = self.cfg
         self.sources = {
             "system": Source("system", macos.system, 3, blocking_first=True),
             "brightness": Source("brightness", lambda: macos.get_brightness(c["brightness"]), 30, blocking_first=True),
-            "media": Source("media", macos.media, 2, blocking_first=True),
+            "spotify": Source("spotify", player.spotify, 2, blocking_first=True),
+            "youtube": Source("youtube", lambda: player.youtube(c.get("browser", "")), 3, blocking_first=True),
+            "github": Source("github", lambda: gitrepos.github(c.get("github", {}).get("user", "")), 900),
             "apps": Source("apps", macos.running_apps, 10, blocking_first=True),
             "outputs": Source("outputs", macos.outputs, 30),
             "vault": Source("vault", lambda: vault.scan(c["vault"]), 30),
@@ -175,8 +181,21 @@ class State:
             pages.append({"id": page["id"], "name": page.get("name", ""), "icon": page.get("icon", "grid"), "keys": keys})
         return pages
 
+    def media(self) -> dict:
+        """What the screen shows as playing, and the raw state of each player."""
+        sp, yt = self.sources["spotify"].get(), self.sources["youtube"].get()
+        shown = player.pick(sp, yt, self.last_source)
+        if shown and shown.get("state") == "playing":
+            self.last_source = shown["source"]
+            entry = {"title": shown.get("title", ""), "artist": shown.get("artist", ""), "source": shown["source"],
+                     "app": shown.get("app", ""), "artwork": shown.get("artwork", ""), "id": shown.get("id", "")}
+            if entry["title"] and (not self.history or self.history[0]["title"] != entry["title"]):
+                self.history.appendleft(dict(entry, at=int(time.time())))
+        return {"shown": shown, "spotify": sp, "youtube": yt}
+
     def snapshot(self) -> dict:
         s = {name: src.get() for name, src in self.sources.items()}
+        playing = self.media()
         system = dict(s["system"] or {})
         system["brightness"] = s["brightness"]
         vault_data = s["vault"] or {}
@@ -214,10 +233,12 @@ class State:
             "weather": s["weather"] or None,
             "projects": projects,
             "vault": {"notes": vault_data.get("notes"), "inbox": vault_data.get("inbox")} if vault_data.get("notes") is not None else None,
-            "repos": s["repos"] or [],
+            "repos": gitrepos.merge(s["repos"] or [], s["github"] or []),
             "agenda": agenda[:8],
             "reminders": (s["reminders"] or [])[:8],
-            "media": s["media"],
+            "media": playing["shown"],
+            "players": {"spotify": bool(playing["spotify"]), "youtube": bool(playing["youtube"])},
+            "history": [h for h in self.history if not playing["shown"] or h["title"] != playing["shown"].get("title")][:8],
             "system": system,
             "outputs": s["outputs"],
             "batteries": s["batteries"] or [],

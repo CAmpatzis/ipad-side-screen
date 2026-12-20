@@ -18,6 +18,7 @@ DEFAULTS: dict = {
     "vault": {"path": "", "name": "", "projects_folder": "01 Projects", "inbox_folder": "00 Inbox"},
     "extra_projects": [],
     "repos": {"paths": [], "scan": []},
+    "github": {"user": ""},
     "calendars": [],
     "reminders": {"enabled": False, "lists": []},
     "browser": "Safari",
