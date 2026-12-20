@@ -28,8 +28,12 @@ def which(name: str) -> Optional[str]:
     return None
 
 
+LAST_STDERR = threading.local()
+
+
 def run(args: list, timeout: float = 5.0, input_text: Optional[str] = None) -> tuple:
-    """Run a command without a shell. Returns (exit_code, stdout)."""
+    """Run a command without a shell. Returns (exit_code, stdout). stderr is kept per thread."""
+    LAST_STDERR.text = ""
     try:
         proc = subprocess.run(
             args,
@@ -38,10 +42,15 @@ def run(args: list, timeout: float = 5.0, input_text: Optional[str] = None) -> t
             text=True,
             timeout=timeout,
         )
+        LAST_STDERR.text = proc.stderr.strip()[:300]
         return proc.returncode, proc.stdout.strip()
     except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
         log.debug("command failed: %s (%s)", args[0], exc)
         return -1, ""
+
+
+def last_error() -> str:
+    return getattr(LAST_STDERR, "text", "")
 
 
 def osascript(script: str, *argv: str, timeout: float = 5.0) -> tuple:
@@ -61,6 +70,7 @@ class Source:
         self.blocking_first = blocking_first
         self.value: Any = None
         self.error: Optional[str] = None
+        self._last_message = ""
         self.updated = 0.0
         self._lock = threading.Lock()
         self._busy = False
@@ -68,9 +78,15 @@ class Source:
     def _refresh(self) -> None:
         try:
             self.value = self.fn()
+            if self.error:
+                log.info("source %s works again", self.name)
             self.error = None
+            self._last_message = ""
         except Exception as exc:  # a broken source must never take the server down
-            log.warning("source %s failed: %s", self.name, exc)
+            message = str(exc)
+            if message != self._last_message:  # say it once, not every refresh
+                log.warning("source %s failed: %s", self.name, message)
+                self._last_message = message
             self.error = type(exc).__name__
         finally:
             self.updated = time.time()

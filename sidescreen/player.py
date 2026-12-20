@@ -10,8 +10,20 @@ import json
 import re
 from typing import Optional
 
+import logging
+
 from .macos import SEP, _number
-from .util import osascript
+from .util import last_error, osascript
+
+log = logging.getLogger("sidescreen")
+_status = {"text": ""}
+
+
+def _report(text: str) -> None:
+    """Log what the YouTube link is doing, once per change."""
+    if text != _status["text"]:
+        _status["text"] = text
+        log.info("youtube: %s", text)
 
 BROWSERS = {"Brave Browser", "Google Chrome", "Microsoft Edge", "Chromium", "Vivaldi"}
 VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
@@ -238,13 +250,24 @@ def youtube(browser: str) -> Optional[dict]:
     if not app:
         return None
     code, out = osascript(STATE_SCRIPT.replace("{app}", app), STATE_JS, timeout=4)
-    if code != 0 or not out or out == "off":
+    if code != 0:
+        err = last_error()
+        _report(f"macOS won't let the server control {app}: allow it in System Settings → Privacy & Security → Automation"
+                if "-1743" in err or "Not authorized" in err else f"{app} script failed: {err or code}")
+        return None
+    if out == "off":
+        _report(f"{app} isn't open")
         return None
     tabs = [from_tab(t) for t in parse_tabs(out)]
     if not tabs:
+        _report("no YouTube tab open")
         return None
     playing = [t for t in tabs if t["state"] == "playing"]
-    return (playing or tabs)[0]
+    best = (playing or tabs)[0]
+    _report("connected, controls on" if best.get("controls") else
+            f"tab found, but {app} blocks scripts: turn on View → Developer → Allow JavaScript from Apple Events"
+            if not best.get("js") else "tab found, player not ready")
+    return best
 
 
 def youtube_command(browser: str, target: dict, command: str, value: int = 0) -> bool:
